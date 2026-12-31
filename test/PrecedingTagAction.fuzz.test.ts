@@ -60,7 +60,8 @@ const notImplementedFn = () => {throw new Error("Not implemented.");};
 const rejectFn = () => Promise.reject();
 const resolveFn = () => Promise.resolve();
 
-fc.configureGlobal({ numRuns: 100000, interruptAfterTimeLimit: 30 * 1000 });
+fc.installGlobalPlugin(fc.interruptAfterTimeLimit(30 * 1000));
+fc.configureGlobal({ numRuns: 100000 });
 
 describe("Fuzzing PrecedingTagAction", () => {
     test("should not fail", {timeout: 5 * 60 * 1000}, async () => {
@@ -215,20 +216,28 @@ describe("Fuzzing PrecedingTagAction", () => {
             }
         };
 
-        fc.assert(fc.asyncProperty.apply(null, [...properties, predicate] as any).beforeEach(() => {
-            (core as any).getInput = notImplementedFn;
-            (core as any).getBooleanInput = notImplementedFn;
-            (core as any).setFailed = vi.fn();
-            (core as any).setOutput = vi.fn();
-            (core as any).warning = vi.fn();
-            (context.repo.owner as any) = undefined;
-            (context.repo.repo as any) = undefined;
-            (Octokit.prototype as any).loadCache = rejectFn;
-            (Octokit.prototype as any).saveCache = rejectFn;
-            (Octokit.prototype as any).rest.repos.compareCommitsWithBasehead = notImplementedFn;
-            (Octokit.prototype as any).rest.repos.getCommit = notImplementedFn;
-            (Octokit.prototype as any).rest.repos.listCommits = notImplementedFn;
-            (Octokit.prototype as any).rest.repos.listTags = notImplementedFn;
-        }), {includeErrorInReport: true});
+        fc.assert(
+            fc.asyncProperty.apply(null, [...properties, predicate] as any),
+            {
+                plugins: [
+                    fc.beforeEach(() => {
+                        (core as any).getInput = notImplementedFn;
+                        (core as any).getBooleanInput = notImplementedFn;
+                        (core as any).setFailed = vi.fn();
+                        (core as any).setOutput = vi.fn();
+                        (core as any).warning = vi.fn();
+                        (context.repo.owner as any) = undefined;
+                        (context.repo.repo as any) = undefined;
+                        (Octokit.prototype as any).loadCache = rejectFn;
+                        (Octokit.prototype as any).saveCache = rejectFn;
+                        (Octokit.prototype as any).rest.repos.compareCommitsWithBasehead = notImplementedFn;
+                        (Octokit.prototype as any).rest.repos.getCommit = notImplementedFn;
+                        (Octokit.prototype as any).rest.repos.listCommits = notImplementedFn;
+                        (Octokit.prototype as any).rest.repos.listTags = notImplementedFn;
+                    }),
+                    fc.defaultReporter({ includeErrorInReport: true })
+                ]
+            }
+        );
     });
 });
